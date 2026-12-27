@@ -9,6 +9,7 @@ v4.27.0
 * Errors produced by a ``false`` subschema now have the correct ``path`` and ``schema_path``, rather than empty ones.
 * Accessing an index with no errors on an ``ErrorTree`` no longer causes that index to appear in the tree (#1328).
   Subtrees also properly propagate lookup errors which were previously missing when accessing indices not in the subtree.
+* ``multipleOf`` now treats integer-valued floats as integers, so large instances are no longer rounded to the nearest float before the check (#1159).
 
 v4.26.0
 =======

@@ -513,6 +513,32 @@ class TestValidationErrorMessages(TestCase):
         )
         self.assertEqual(message, "3 is not a multiple of 2")
 
+    def test_multipleOf_integer_valued_float(self):
+        """
+        A float with no fractional part is an integer, and must not lose
+        precision for large instances.
+        """
+        validator = validators._LATEST_VERSION({"multipleOf": 11.0})
+        self.assertEqual(
+            list(validator.iter_errors(9007199254740995)),
+            [],
+        )
+
+    def test_multipleOf_integer_valued_float_message(self):
+        """
+        The original schema value is still shown in the error message.
+        """
+        message = self.message_for(
+            instance=3,
+            schema={"multipleOf": 2.0},
+        )
+        self.assertEqual(message, "3 is not a multiple of 2.0")
+
+    def test_multipleOf_fractional_float(self):
+        validator = validators._LATEST_VERSION({"multipleOf": 0.5})
+        self.assertEqual(list(validator.iter_errors(1.5)), [])
+        self.assertNotEqual(list(validator.iter_errors(1.4)), [])
+
     def test_minItems(self):
         message = self.message_for(instance=[], schema={"minItems": 2})
         self.assertEqual(message, "[] is too short")

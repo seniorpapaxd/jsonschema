@@ -171,24 +171,30 @@ def multipleOf(validator, dB, instance, schema):
     if not validator.is_type(instance, "number"):
         return
 
-    if isinstance(dB, float):
-        quotient = instance / dB
+    # A float with no fractional part denotes an integer.  Compute with it
+    # as one, so that large instances are not rounded to the nearest float
+    # before the comparison (e.g. 9007199254740995 is a multiple of 11, but
+    # not of the 9007199254740996.0 it rounds to).
+    divisor = int(dB) if isinstance(dB, float) and dB.is_integer() else dB
+
+    if isinstance(divisor, float):
+        quotient = instance / divisor
         try:
             failed = int(quotient) != quotient
         except OverflowError:
-            # When `instance` is large and `dB` is less than one,
+            # When `instance` is large and `divisor` is less than one,
             # quotient can overflow to infinity; and then casting to int
             # raises an error.
             #
             # In this case we fall back to Fraction logic, which is
             # exact and cannot overflow.  The performance is also
             # acceptable: we try the fast all-float option first, and
-            # we know that fraction(dB) can have at most a few hundred
+            # we know that fraction(divisor) can have at most a few hundred
             # digits in each part.  The worst-case slowdown is therefore
             # for already-slow enormous integers or Decimals.
-            failed = (Fraction(instance) / Fraction(dB)).denominator != 1
+            failed = (Fraction(instance) / Fraction(divisor)).denominator != 1
     else:
-        failed = instance % dB
+        failed = instance % divisor
 
     if failed:
         yield ValidationError(f"{instance!r} is not a multiple of {dB}")
